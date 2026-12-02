@@ -1,0 +1,43 @@
+
+name: Compilar para Appetize
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Localizar proyecto
+        id: project
+        run: |
+          PROJECT=$(find . -name "CineMood.xcodeproj" -print -quit)
+          echo "project=$PROJECT" >> $GITHUB_OUTPUT
+          echo "Proyecto encontrado: $PROJECT"
+
+      - name: Compilar para simulador
+        run: |
+          xcodebuild \
+            -project "${{ steps.project.outputs.project }}" \
+            -scheme "CineMood" \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Comprimir aplicación
+        run: |
+          cd build/Build/Products/Debug-iphonesimulator
+          zip -r "$GITHUB_WORKSPACE/CineMood-Simulator.zip" CineMood.app
+
+      - name: Publicar archivo
+        uses: actions/upload-artifact@v4
+        with:
+          name: CineMood-Appetize
+          path: CineMood-Simulator.zip
